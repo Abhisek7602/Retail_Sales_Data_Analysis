@@ -1,4 +1,4 @@
-# Consumer360 — Retail Customer Segmentation & Lifetime Value Engine
+# Consumer360 — Retail Customer Segmentation & Maket Basket Analysis
 ![Retail Analytics]()
 
 ## Overview
@@ -16,13 +16,83 @@ This project involves a comprehensive analysis of a national retail chain's tran
 
 The data for this project is sourced from a retail transaction log containing invoice-level records:
 
-- **Dataset Link:** [Online Retail Dataset](https://www.kaggle.com/datasets/mashlyn/online-retail-ii-uci)
+## Project Steps
+
+### 1. Set Up the Environment
+   - **Tools Used**: Visual Studio Code (VS Code), Python, SQL (PostgreSQL)
+   - **Goal**: Create a structured workspace within VS Code and organize project folders for smooth development and data handling.
+    
+### 3. Download Retail Sales Data
+   - **Data Source**: Use the Kaggle API to download the Retail Sales datasets from Kaggle.
+   - **Dataset Link**: [Retail Sales Data](https://www.kaggle.com/datasets/mashlyn/online-retail-ii-uci)
+   - **Storage**: Save the data in the `data/` folder for easy reference and access.
+     
+### 4. Load Data into PostgreSQL
+
+   - **Set Up Connections:** Connect to PostgreSQL using sqlalchemy and load the cleaned data into the database.
+   - **Table Creation:** Build the full Star Schema — dim_customer, dim_product, dim_date, dim_country, and fact_sales — using Python SQLAlchemy to automate table      creation and data insertion.
+   - **Verification:** Run initial SQL queries to confirm data has been loaded accurately and all foreign key relationships are intact.
+
+
+### 5. Install Required Libraries and Load Data
+   - **Libraries**: Install necessary Python libraries using:
+     ```bash
+     pip install pandas numpy mlxtend
+     ```
+   - **Loading Data**: Read the data into a Pandas DataFrame for initial analysis and transformations.
+
+### 6. Explore the Data
+   - **Goal**: Conduct an initial data exploration to understand data distribution, check column names, types, and identify potential issues.
+   - **Analysis**: Use functions like `.info()`, `.describe()`, and `.head()` to get a quick overview of the data structure and statistics.
+
+### 7. Data Cleaning
+   - **Remove Duplicates**: Identify and remove duplicate entries to avoid skewed results.
+   - **Handle Missing Values**: Drop rows or columns with missing values if they are insignificant; fill values where essential.
+   - **Fix Data Types**: Ensure all columns have consistent data types (e.g., dates as `datetime`, prices as `float`).
+   - **Currency Formatting**: Use `.replace()` to handle and format currency values for analysis.
+   - **Validation**: Check for any remaining inconsistencies and verify the cleaned data.
+   - **Remove Cancelled Orders:** Filter out rows where Quantity is negative or zero — these represent returns and cancellations.
+   - **Handle Missing Values:** Drop rows with missing Customer ID as they cannot be used in RFM segmentation.
+   - **Fix Data Types:** Ensure InvoiceDate is parsed as datetime and Price and Revenue are stored as float.
+   - **Remove Invalid Prices:** Filter out rows where Price is zero or negative to avoid skewing monetary calculations.
+   - **Validation:** Verify the cleaned dataset for consistency before loading into PostgreSQL.
+
+### 8. Feature Engineering
+   - **Create Revenue Column:** Calculate Revenue for each transaction by multiplying Quantity by Price and adding it as a new column.
+   - **RFM Metrics:** Derive Recency, Frequency, and Monetary values per customer using grouped aggregations on the cleaned dataset.
+   - **RFM Scoring:** Apply quantile-based scoring (1–5 scale) to each RFM dimension and concatenate into a combined RFM_Score.
+   - **Customer Segmentation:** Classify each customer into Champion, Loyal, Potential Loyalist, or Hibernating based on R and F score thresholds.
+
+ ### 9.Power BI Dashboard
+ - **Data Import:** Load Data.csv, rfm_segments.csv, Rules.csv, and the PostgreSQL fact table into Power BI Desktop.
+ - **Dashboard 1:** Sales Analysis: Build KPI cards, revenue trend charts, segment distribution visuals, and the customer-level RFM score table.
+ - **Dashboard 2:** Rules Analysis: Visualise association rules, lift vs. confidence scatter plots, and confidence band distributions.
+ - **Slicers:** Add Country, Description, Segment, and RFM_Score slicers for dynamic self-service filtering.
+
+### 9. Project Publishing and Documentation
+   - **Documentation**: Maintain well-structured documentation of the entire process in this README.md.
+   - **Project Publishing**: Publish the completed project on GitHub or any other version control platform, including:
+     - The `README.md` file (this document).
+     - SQL query scripts.
+     - Python ETL and analysis scripts (ETL.py).
+     - Power BI .pbix file.
+     - Data files (if possible) or steps to access them.
+
+## Requirements
+
+- **Python:3.13**
+- **SQL Databases**:PostgreSQL
+- **Python Libraries**:
+  - `pandas`, `numpy`, `mlxtend`
+  - **Kaggle Website** (for data downloading)
 
 ## Tech Stack
 
 ```
-SQL (PostgreSQL)  →  Python (Pandas, mlxtend, Lifetimes)  →  Power BI →  Automation
+SQL (PostgreSQL)  →  Python (Pandas, mlxtend)  →  Power BI →  Automation
 ```
+
+## SQL — Creating Dimension Table
 
 ### 1. Create the Raw Sales Staging Table.
 ```sql
@@ -350,11 +420,12 @@ CALCULATE(
 ---
 
 ### Visual 10. Avg Confidence by Confidence Band (Donut Chart).
-
+```sql
 Confidence Band Categories:
 Very Strong  →  Confidence >= 0.70   (47.39%)
 Strong       →  Confidence >= 0.50   (35.66%)
 Moderate     →  Confidence >= 0.30   (16.95%)
+```
 
 **Objective:** Segment all 234 association rules into confidence bands to help the marketing team prioritise only the highest-reliability product recommendations for bundle promotions.
 
@@ -368,36 +439,145 @@ Max Lift Score = MAX(Rules[lift])
 **Objective:** Plot every association rule on a Lift vs. Confidence axis to visually identify the ideal sweet-spot rules — high confidence and high lift — that deliver both reliability and impact for targeted cross-selling.
 
 ## Filters Applied Across Both Pages
-
+```sql
 Slicer 1 — Country     : Filter all visuals by market geography
 Slicer 2 — Description : Filter by specific product
 Slicer 3 — Segment     : Isolate Champion / Loyal / Hibernating / Potential Loyalist
 Slicer 4 — RFM_Score   : Drill into specific RFM score combinations
+```
 
 **Objective:** Enable dynamic, self-service filtering so regional managers and business stakeholders can independently explore the data without modifying the underlying model.
-
-
 
 ---
 
+## Python — Automation (ETL.py)
+```python
 
+# -------------------------------
+#Importing Necessary Library
+# -------------------------------
+import pandas as pd
+import numpy as np
+import datetime as dt
 
-**Objective:** Enable dynamic, self-service filtering so regional managers and business stakeholders can independently explore the data without modifying the underlying model.
+# -------------------------------
+#Read the file
+# -------------------------------
+df=pd.read_csv(r'"C:\Users\nayak\Desktop\Projects\Retail_Sales_Data_Analysis\Clean_Sales.csv"')
+print(df)
+
+# -------------------------------
+#To Datatime Formate
+# -------------------------------
+df['InvoiceDate'] = pd.to_datetime(df['InvoiceDate'])
+
+# -------------------------------
+# Remove cancelled orders & invalid rows
+# -------------------------------
+df = df[df['Quantity'] > 0]
+df = df[df['Price'] > 0]
+df.dropna(subset=['Customer ID'], inplace=True)
+
+# -------------------------------
+# Create Total Price
+# -------------------------------
+df['Revenue'] = df['Quantity'] * df['Price']
+
+# -------------------------------
+# 2. Snapshot Date (for Recency)
+# -------------------------------
+df['InvoiceDate'] = pd.to_datetime(df['InvoiceDate'], format='%d-%m-%Y %H:%M')
+snapshot_date = df['InvoiceDate'].max() + dt.timedelta(days=1)
+
+# -------------------------------
+# 3. Calculate RFM Metrics
+# -------------------------------
+
+df['InvoiceDate'] = pd.to_datetime(df['InvoiceDate'], format='%d-%m-%Y %H:%M')
+snapshot_date = df['InvoiceDate'].max() + pd.Timedelta(days=1)
+rfm = df.groupby('Customer ID').agg({
+    'InvoiceDate': lambda x: (snapshot_date - x.max()).days,
+    'Invoice':     'nunique',
+    'Revenue':     'sum'
+}).reset_index()
+rfm.columns = ['CustomerID', 'Recency', 'Frequency', 'Monetary']
+rfm
+
+# -------------------------------
+# 4. RFM Scoring (1-5 scale)
+# -------------------------------
+# RECENCY SCORE (R_Score)
+rfm['R_Score'] = pd.qcut(rfm['Recency'].rank(method='first'), 5, labels=[5,4,3,2,1])
+
+# FREQUENCY SCORE (F_Score)
+rfm['F_Score'] = pd.qcut(rfm['Frequency'].rank(method='first'), 5, labels=[1,2,3,4,5])
+
+# MONETARY SCORE (M_Score)
+rfm['M_Score'] = pd.qcut(rfm['Monetary'].rank(method='first'), 5, labels=[1,2,3,4,5])
+
+# COMBINED RFM SCORE
+rfm['RFM_Score'] = rfm['R_Score'].astype(str) + \
+                   rfm['F_Score'].astype(str) + \
+                   rfm['M_Score'].astype(str)
+
+rfm
+
+# -------------------------------
+# 5. Customer Segmentation
+# -------------------------------
+
+def segment(row):
+    if row['R_Score'] >= '4' and row['F_Score'] >= '4':
+        return 'Champion'
+    elif row['F_Score'] >= '4':
+        return 'Loyal'
+    elif row['R_Score'] <= '2' and row['F_Score'] <= '2':
+        return 'Hibernating'
+    else:
+        return 'Potential Loyalist'
+rfm['Segment'] = rfm.apply(segment, axis=1)
+rfm.groupby('Segment')['Monetary'].mean().sort_values(ascending=False)
+
+# -------------------------------
+# 6. Export Processed Data
+# -------------------------------
+
+rfm.to_csv("rfm_customer_segments.csv", index=False)
+print("RFM pipeline completed successfully")
+
+# -------------------------------
+# 6. Market Basket Analysis
+# -------------------------------
+
+from mlxtend.frequent_patterns import apriori, association_rules
+basket = df.groupby(['InvoiceNo', 'StockCode'])['Quantity'] \
+             .sum().unstack().fillna(0)
+
+basket = basket.applymap(lambda x: 1 if x > 0 else 0)
+frequent_items = apriori(basket, min_support=0.02, use_colnames=True)
+
+rules = association_rules(
+      frequent_items,
+      metric='lift',
+      min_threshold=1.2)
+
+rules.sort_values('confidence', ascending=False).head()
+
+rules.to_csv("Rules.csv", index=False)
+
+```
 
 ## Findings and Conclusion
 
-- **Content Distribution:** The dataset contains 10,000 transactions across 283 unique customers from multiple countries, with the UK being the dominant market.
-- **RFM Segmentation:** Champions represent the highest average spend tier and were statistically validated — satisfying the core project audit requirement.
-- **Cohort Insights:** Holiday-season cohorts (November–December) demonstrated notably higher retention and spend compared to mid-year joiners, confirming the seasonal acquisition value hypothesis.
-- **Churn Risk:** A segment of high-value Hibernating customers was identified as an immediate priority for win-back campaigns.
-- **Market Basket:** Product affinity patterns (via Apriori) revealed actionable cross-sell bundles for the marketing team.
-
-This analysis provides a full, end-to-end view of customer behaviour and can directly inform retention strategy, targeted marketing campaigns, and inventory planning.
-
-Slicer 1 — Country     : Filter all visuals by market geography
-Slicer 2 — Description : Filter by specific product
-Slicer 3 — Segment     : Isolate Champion / Loyal / Hibernating / Potential Loyalist
-Slicer 4 — RFM_Score   : Drill into specific RFM score combinations
+- **Revenue Overview:** The dataset contains 10,000 transactions generating 998.14K in total revenue across 283 unique customers and 336 distinct invoices, with an Average Order Value of 2.97K.
+- **Revenue Overview:**  The dataset contains 10,000 transactions generating 998.14K in total revenue across 283 unique customers and 336 distinct invoices, with an Average Order Value of 2.97K.
+- **Geographical Dominance:** The United Kingdom is the overwhelmingly dominant market, followed by Netherlands, Portugal, EIRE, and France — confirming the need for UK-focused retention strategy.
+- **RFM Segmentation:** Champions (22.97%) represent the highest average spend tier at 3.53K and were statistically validated — satisfying the core project audit requirement that Champions demonstrably lead in Lifetime Value.
+- **Churn Exposure:** Hibernating customers account for 47% of the entire customer base — the largest single segment — representing the most critical and immediate priority for win-back campaigns.
+- **Loyal & Potential Loyalist Gap:** Loyal (13.07%) and Potential Loyalist (16.96%) segments together hold significant untapped revenue potential and should be targeted with frequency-driving promotions to accelerate their upgrade to Champion status.
+- **Market Basket Analysis:** The Apriori algorithm generated 234 association rules with a Max Lift Score of 27.15, identifying 26 high-confidence rules — confirming strong, non-obvious product affinity patterns actionable for cross-sell bundle campaigns.
+- **Rule Confidence Distribution:** Nearly half of all rules (47.39%) fall in the Very Strong confidence band (≥0.70), providing the marketing team a reliable, high-precision set of product recommendations to act on immediately.
+- **Pipeline Automation:** The end-to-end ETL pipeline — from raw CSV ingestion through RFM scoring to Power BI dashboard — was successfully automated, ensuring zero-touch scheduled execution for future reporting cycles.
 
 ---
 
@@ -407,7 +587,7 @@ Slicer 4 — RFM_Score   : Drill into specific RFM score combinations
 |------|-----------|-----------------|
 | Week 1 | Data Engineering & Schema | Star Schema (Fact + Dims), Single Customer View SQL |
 | Week 2 | Analytical Core (Python) | RFM Scores, Segment Tiers, Market Basket Rules |
-| Week 3 | Dashboard Construction | Power BI Cohort Matrix, RLS, Key Influencers Visual |
+| Week 3 | Dashboard Construction | Power BI Dashboard Preparation|
 | Week 4 | Automation & Handoff | Airflow/Cron ETL, Executive Presentation Deck |
 
 ---
@@ -417,4 +597,3 @@ Slicer 4 — RFM_Score   : Drill into specific RFM score combinations
 This project is part of my portfolio, showcasing the SQL, Python, and Power BI skills essential for data analyst roles. If you have any questions, feedback, or would like to collaborate, feel free to get in touch.
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=flat&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/abhisek-nayak-88054a362/)
-[![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat&logo=github&logoColor=white)](https://github.com/Abhisek7602)
