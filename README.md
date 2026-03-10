@@ -1,5 +1,5 @@
 # Consumer360 — Retail Customer Segmentation & Maket Basket Analysis
-![Retail Analytics]()
+![Retail Analytics](https://github.com/Abhisek7602/Retail_Sales_Data_Analysis/blob/main/Retail_image.jpg)
 
 ## Overview
 This project involves a comprehensive analysis of a national retail chain's transactional data using SQL, Python, and Power BI. The goal is to identify high-value customers ("Whales") versus churn risks by building an industry-standard **RFM (Recency, Frequency, Monetary)** segmentation model. The following README provides a detailed account of the project's objectives, business problems, solutions, findings, and conclusions.
